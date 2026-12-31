@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="인생내컷" />
+<title>인생내컷</title>
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" href="icons/icon-192.png" />
+<link rel="apple-touch-icon" href="icons/icon-192.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" crossorigin />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Dancing+Script:wght@500;600;700&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Great+Vibes&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet" crossorigin />
+<link href="css/guest.css" rel="stylesheet" />
+</head>
+<body>
+
+<section id="screen-home" class="screen">
+  <button id="adminHold" class="admin-hold" type="button" aria-label="관리자 화면 (길게 누르기)">
+    <svg width="22" height="22" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="2" y="1.5" width="5" height="5.5" rx="1"/><rect x="9" y="1.5" width="5" height="5.5" rx="1" opacity=".6"/><rect x="2" y="9" width="5" height="5.5" rx="1" opacity=".6"/><rect x="9" y="9" width="5" height="5.5" rx="1"/></svg>
+  </button>
+  <div class="home-prints" id="homePrints" aria-hidden="true"></div>
+  <div class="home-copy">
+    <h1 id="boothTitle"></h1>
+    <p>프레임을 고르고 네 번 찍으면<br>바로 인쇄할 수 있어요.</p>
+    <button id="btnStart" class="btn primary big" type="button">시작하기</button>
+  </div>
+</section>
+
+<section id="screen-pick" class="screen" hidden>
+  <header class="bar">
+    <button class="btn ghost" type="button" data-home>처음으로</button>
+    <h2>프레임을 골라 주세요</h2>
+    <button id="btnPickNext" class="btn primary" type="button">촬영하기</button>
+  </header>
+  <div id="frameGrid" class="frame-grid"></div>
+</section>
+
+<section id="screen-shoot" class="screen dark" hidden>
+  <header class="bar">
+    <button class="btn ghost" type="button" data-home>그만하기</button>
+    <h2 id="shootTitle">자리를 잡아 주세요</h2>
+    <span class="bar-space"></span>
+  </header>
+  <div class="stage">
+    <div id="liveBox" class="live">
+      <video id="video" playsinline muted autoplay></video>
+      <div id="count" class="count" aria-live="assertive"></div>
+      <div id="flash" class="flash"></div>
+      <div id="camError" class="cam-error" hidden>
+        <p id="camErrorText"></p>
+        <div class="row">
+          <button id="btnCamRetry" class="btn light" type="button">다시 시도</button>
+          <button id="btnUsePhotos" class="btn light" type="button">사진 4장 고르기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer class="shoot-foot">
+    <div id="shotRow" class="shot-row"></div>
+    <button id="btnShoot" class="btn light big" type="button" disabled>촬영 시작</button>
+  </footer>
+</section>
+
+<section id="screen-review" class="screen" hidden>
+  <header class="bar">
+    <button class="btn ghost" type="button" data-home>처음으로</button>
+    <h2>이대로 인쇄할까요?</h2>
+    <span id="idleNote" class="bar-space note"></span>
+  </header>
+  <div class="review">
+    <div class="review-print"><canvas id="resultCanvas"></canvas></div>
+    <div class="review-side">
+      <div>
+        <h3>마음에 안 드는 컷을 누르면 다시 찍어요</h3>
+        <div id="retakeGrid" class="retake-grid"></div>
+      </div>
+      <div>
+        <h3>필터</h3>
+        <div id="filterRow" class="filter-row"></div>
+      </div>
+      <div class="actions">
+        <button id="btnPrint" class="btn primary big" type="button" disabled>인쇄하기</button>
+        <div class="row">
+          <button id="btnRetakeAll" class="btn" type="button">전부 다시 찍기</button>
+          <button id="btnSavePhoto" class="btn" type="button" disabled>사진 저장</button>
+        </div>
+        <p id="reviewError" class="error" role="alert"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="screen-done" class="screen center" hidden>
+  <h2>인쇄 창에서 "프린트"를 눌러 주세요</h2>
+  <p id="doneHint">프린터에서 사진이 완전히 나올 때까지 잡아당기지 마세요.<br>용지가 네 번 드나든 뒤 완성됩니다.</p>
+  <div class="row">
+    <button id="btnPrintAgain" class="btn big" type="button">인쇄 창 다시 열기</button>
+    <button class="btn primary big" type="button" data-home>끝내기</button>
+  </div>
+  <p id="doneNote" class="note"></p>
+</section>
+
+<input id="filePhotos" type="file" accept="image/*" multiple hidden />
+
+<script src="js/engine.js"></script>
+<script src="js/store.js"></script>
+<script src="js/guest.js"></script>
+</body>
+</html>

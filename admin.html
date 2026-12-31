@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="인생내컷" />
+<title>프레임 편집기 - 인생내컷</title>
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" href="icons/icon-192.png" />
+<link rel="apple-touch-icon" href="icons/icon-192.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" crossorigin />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Dancing+Script:wght@500;600;700&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Great+Vibes&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet" crossorigin />
+<link href="css/tailwind.css" rel="stylesheet" />
+<link href="css/admin.css" rel="stylesheet" />
+</head>
+<body class="flex flex-col h-[100dvh] overflow-hidden">
+<!-- ==================== 상단 고정 헤더 바 ==================== -->
+<header class="h-14 shrink-0 bg-white border-b border-studio-border px-3 sm:px-4 flex items-center justify-between gap-2 sm:gap-3 z-30">
+  <!-- 좌측: 앱 로고 + 프레임 이름 인라인 편집 -->
+  <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 lg:flex-initial">
+    <div class="flex items-center gap-2 shrink-0">
+      <div class="w-7 h-7 rounded-lg bg-studio-slate text-white flex items-center justify-center shadow-xs">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <rect x="2" y="1.5" width="5" height="5.5" rx="1" fill="currentColor"/>
+          <rect x="9" y="1.5" width="5" height="5.5" rx="1" fill="currentColor" opacity="0.6"/>
+          <rect x="2" y="9" width="5" height="5.5" rx="1" fill="currentColor" opacity="0.6"/>
+          <rect x="9" y="9" width="5" height="5.5" rx="1" fill="currentColor"/>
+        </svg>
+      </div>
+      <span class="hidden xl:inline text-[13px] font-bold tracking-tight text-studio-ink whitespace-nowrap">CP1500 4CUT STUDIO</span>
+    </div>
+
+    <span class="hidden xl:inline text-gray-300 select-none">/</span>
+
+    <!-- 인라인 편집 가능한 프레임 이름 -->
+    <div class="relative min-w-0 max-w-[160px] sm:max-w-[230px] flex-1">
+      <input
+        id="inputFrameName"
+        type="text"
+        value="Birthday Party"
+        maxlength="40"
+        title="프레임 이름 클릭하여 수정"
+        class="w-full px-2 py-1 text-xs sm:text-[13px] font-semibold text-studio-ink bg-transparent hover:bg-gray-100 focus:bg-white border border-transparent focus:border-studio-accent rounded-md focus:outline-none truncate transition-colors"
+      />
+    </div>
+  </div>
+
+  <!-- 중앙: 레이아웃 세그먼트 컨트롤 -->
+  <div class="hidden md:flex items-center bg-gray-100 p-0.5 rounded-lg border border-gray-200/80 shrink-0">
+    <button type="button" data-layout="double" class="layout-btn px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-studio-ink shadow-2xs transition-all">1×4 더블</button>
+    <button type="button" data-layout="grid2x2" class="layout-btn px-2.5 py-1 text-xs font-medium rounded-md text-studio-muted hover:text-studio-ink transition-all">2×2 엽서</button>
+    <button type="button" data-layout="single" class="layout-btn px-2.5 py-1 text-xs font-medium rounded-md text-studio-muted hover:text-studio-ink transition-all">1×4 싱글</button>
+  </div>
+
+  <!-- 우측: 가이드 토글 + 저장 + 내보내기 드롭다운 -->
+  <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+    <!-- 안전선 토글 -->
+    <button id="btnToggleBleed" type="button" title="3mm 잘림 안전선 표시 (저장 시 미포함)" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-red-200 bg-red-50 text-red-700 transition-colors">
+      <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>
+      안전선
+    </button>
+
+    <!-- 재단선 토글 -->
+    <button id="btnToggleCutLine" type="button" title="1×4 더블 가운데 재단선 표시 및 저장 포함" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 transition-colors">
+      <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+      재단선
+    </button>
+
+    <a href="index.html" class="px-2.5 py-1.5 text-xs font-semibold text-studio-ink hover:bg-gray-100 rounded-lg whitespace-nowrap">손님 화면</a>
+
+    <!-- 저장 버튼 -->
+    <button id="btnSaveFrame" type="button" title="현재 프레임 디자인을 내 프레임에 저장" class="px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-studio-ink bg-white hover:bg-gray-50 border border-studio-border rounded-lg transition-colors flex items-center gap-1.5 shadow-2xs">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
+      </svg>
+      <span class="hidden sm:inline">저장</span>
+    </button>
+
+    <!-- 내보내기 드롭다운 -->
+    <div class="relative" id="exportDropdownWrap">
+      <button id="btnExportToggle" type="button" class="px-3 sm:px-3.5 py-1.5 text-xs font-semibold text-white bg-studio-accent hover:bg-studio-accentHover rounded-lg transition-colors flex items-center gap-1.5 shadow-sm">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        <span>내보내기</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="opacity-85">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </button>
+
+      <div id="exportMenu" class="hidden absolute right-0 mt-2 w-72 bg-white border border-studio-border rounded-xl shadow-xl py-1.5 z-50">
+        <div class="px-3.5 py-2 border-b border-gray-100">
+          <p class="text-[10px] font-bold text-studio-muted uppercase tracking-wider">고해상도 내보내기 (300 DPI)</p>
+          <p id="exportDimLabel" class="text-xs font-semibold text-studio-ink mt-0.5">1181 × 1748 px · 100 × 148 mm</p>
+        </div>
+
+        <button id="btnExportPng" type="button" class="w-full text-left px-3.5 py-2.5 hover:bg-gray-50 transition-colors flex items-start gap-3">
+          <span class="mt-0.5 w-8 h-7 rounded-md bg-gray-100 text-studio-ink text-[10px] font-bold flex items-center justify-center shrink-0">PNG</span>
+          <div>
+            <p class="text-[13px] font-semibold text-studio-ink">인쇄용 PNG</p>
+            <p class="text-[11px] text-studio-muted mt-0.5">무손실 원본 화질 · CP1500 인쇄 권장</p>
+          </div>
+        </button>
+
+        <button id="btnExportJpg" type="button" class="w-full text-left px-3.5 py-2.5 hover:bg-gray-50 transition-colors flex items-start gap-3">
+          <span class="mt-0.5 w-8 h-7 rounded-md bg-gray-100 text-studio-ink text-[10px] font-bold flex items-center justify-center shrink-0">JPG</span>
+          <div>
+            <p class="text-[13px] font-semibold text-studio-ink">인쇄용 JPG (품질 95%)</p>
+            <p class="text-[11px] text-studio-muted mt-0.5">고화질 유지 · 가벼운 파일 용량</p>
+          </div>
+        </button>
+
+        <div class="my-1 border-t border-gray-100"></div>
+
+        <button id="btnExportTransparent" type="button" class="w-full text-left px-3.5 py-2.5 hover:bg-indigo-50/60 transition-colors flex items-start gap-3">
+          <span class="mt-0.5 w-8 h-7 rounded-md bg-indigo-100 text-indigo-700 text-[10px] font-bold flex items-center justify-center shrink-0">틀</span>
+          <div>
+            <p class="text-[13px] font-semibold text-studio-ink">투명 프레임 PNG</p>
+            <p class="text-[11px] text-studio-muted mt-0.5">사진 칸을 투명하게 뚫어 다른 앱에서 재사용</p>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ==================== 메인 영역 (모바일: 캔버스 위 / 사이드바 아래, 데스크톱: 좌 390px 사이드바 / 우 캔버스) ==================== -->
+<main class="flex-1 flex flex-col-reverse lg:flex-row min-h-0 overflow-hidden">
+
+  <!-- ==================== 좌측 편집 사이드바 (390px) ==================== -->
+  <aside class="w-full lg:w-[390px] shrink-0 bg-white border-t lg:border-t-0 lg:border-r border-studio-border flex flex-col h-[50vh] lg:h-full z-20">
+
+    <!-- 4개 탭 네비게이션 -->
+    <nav class="shrink-0 grid grid-cols-5 border-b border-studio-border bg-white px-1.5 pt-1.5 gap-0.5">
+      <button type="button" data-tab="templates" class="tab-btn py-2.5 text-[11px] sm:text-xs font-semibold border-b-2 border-studio-accent text-studio-accent transition-colors flex flex-col items-center justify-center gap-1">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        <span>템플릿</span>
+      </button>
+      <button type="button" data-tab="photos" class="tab-btn py-2.5 text-[11px] sm:text-xs font-medium border-b-2 border-transparent text-studio-muted hover:text-studio-ink transition-colors flex flex-col items-center justify-center gap-1">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        <span>사진</span>
+      </button>
+      <button type="button" data-tab="frame" class="tab-btn py-2.5 text-[11px] sm:text-xs font-medium border-b-2 border-transparent text-studio-muted hover:text-studio-ink transition-colors flex flex-col items-center justify-center gap-1">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg>
+        <span>프레임</span>
+      </button>
+      <button type="button" data-tab="text" class="tab-btn py-2.5 text-[11px] sm:text-xs font-medium border-b-2 border-transparent text-studio-muted hover:text-studio-ink transition-colors flex flex-col items-center justify-center gap-1">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+        <span class="whitespace-nowrap">글자·스티커</span>
+      </button>
+      <button type="button" data-tab="device" class="tab-btn py-2.5 text-[11px] sm:text-xs font-medium border-b-2 border-transparent text-studio-muted hover:text-studio-ink transition-colors flex flex-col items-center justify-center gap-1">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        <span>기기</span>
+      </button>
+    </nav>
+
+    <!-- 스크롤 가능한 탭 본문 -->
+    <div class="flex-1 overflow-y-auto custom-scroll p-4 space-y-6">
+
+      <!-- 모바일 전용 레이아웃 & 가이드 바 -->
+      <div class="md:hidden space-y-2 pb-3 border-b border-gray-100">
+        <div class="grid grid-cols-3 bg-gray-100 p-0.5 rounded-lg gap-0.5">
+          <button type="button" data-layout="double" class="layout-btn-m py-1.5 text-[11px] font-semibold rounded-md bg-white text-studio-ink shadow-2xs">1×4 더블</button>
+          <button type="button" data-layout="grid2x2" class="layout-btn-m py-1.5 text-[11px] font-medium rounded-md text-studio-muted">2×2 엽서</button>
+          <button type="button" data-layout="single" class="layout-btn-m py-1.5 text-[11px] font-medium rounded-md text-studio-muted">1×4 싱글</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnToggleBleedM" type="button" class="flex-1 py-1 text-[11px] font-medium rounded-md border border-red-200 bg-red-50 text-red-700">안전선 ON</button>
+          <button id="btnToggleCutLineM" type="button" class="flex-1 py-1 text-[11px] font-medium rounded-md border border-indigo-200 bg-indigo-50 text-indigo-700">재단선 ON</button>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 1: 템플릿 ==================== -->
+      <div id="panel-templates" class="space-y-6">
+
+        <!-- 섹션 A: 내 저장된 프레임 -->
+        <section>
+          <div class="flex items-center justify-between mb-2.5">
+            <h2 class="text-xs font-bold text-studio-ink tracking-tight">내 저장된 프레임</h2>
+            <button id="btnNewFrame" type="button" class="px-2 py-1 text-[11px] font-semibold text-studio-accent hover:bg-indigo-50 rounded-md transition-colors">
+              + 새 프레임
+            </button>
+          </div>
+          <div id="savedFramesGrid" class="grid grid-cols-2 gap-2.5">
+            <!-- JS 렌더링 -->
+          </div>
+        </section>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btnBackupSave" type="button" class="py-1.5 text-[11px] font-medium rounded-lg border border-studio-border hover:bg-gray-50">백업 저장</button>
+          <button id="btnBackupLoad" type="button" class="py-1.5 text-[11px] font-medium rounded-lg border border-studio-border hover:bg-gray-50">백업 불러오기</button>
+        </div>
+
+        <hr class="border-gray-100" />
+
+        <!-- 섹션 B: 테마 프리셋 -->
+        <section>
+          <div class="flex items-center justify-between mb-2.5">
+            <h2 class="text-xs font-bold text-studio-ink tracking-tight">테마 프리셋</h2>
+            <span class="text-[10px] text-studio-muted">클릭하여 즉시 적용</span>
+          </div>
+          <div id="presetsGrid" class="grid grid-cols-2 gap-2.5">
+            <!-- JS 렌더링 -->
+          </div>
+        </section>
+
+      </div>
+
+      <!-- ==================== TAB 2: 사진 ==================== -->
+      <div id="panel-photos" class="hidden space-y-5">
+
+        <!-- 일괄 업로드 & 드래그 앤 드롭 존 -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-xs font-bold text-studio-ink">사진 업로드 (4컷)</h2>
+            <span id="photoCountLabel" class="text-[11px] font-mono text-studio-muted">0 / 4</span>
+          </div>
+
+          <div id="photoDropZone" class="border border-dashed border-gray-300 hover:border-studio-accent hover:bg-indigo-50/30 rounded-xl p-4 text-center cursor-pointer transition-all">
+            <div class="w-8 h-8 rounded-full bg-gray-100 text-studio-ink mx-auto flex items-center justify-center mb-1.5">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            </div>
+            <p class="text-xs font-semibold text-studio-ink">사진 4장 한번에 선택</p>
+            <p class="text-[11px] text-studio-muted mt-0.5">또는 이 영역으로 파일을 드래그하세요</p>
+          </div>
+        </div>
+
+        <!-- 4개 개별 슬롯 카드 -->
+        <div id="photoSlotsList" class="space-y-2">
+          <!-- JS 렌더링 -->
+        </div>
+
+        <!-- 활성 사진 컨트롤 -->
+        <div id="activePhotoControls" class="hidden p-3.5 rounded-xl bg-gray-50 border border-studio-border space-y-3">
+          <div class="flex items-center justify-between">
+            <span id="activePhotoTitle" class="text-xs font-bold text-studio-ink">1번 사진 조정</span>
+            <button id="btnResetPhotoPos" type="button" class="text-[11px] font-medium text-studio-accent hover:underline">위치 초기화</button>
+          </div>
+          <div>
+            <div class="flex items-center justify-between text-[11px] mb-1.5">
+              <span class="text-studio-muted font-medium">확대 / 축소</span>
+              <span id="photoZoomVal" class="font-mono font-semibold text-studio-ink">1.00×</span>
+            </div>
+            <input id="sliderPhotoZoom" type="range" min="1" max="3" step="0.02" value="1" class="studio-slider" />
+          </div>
+          <p class="text-[10px] text-studio-muted">캔버스 위에서 사진을 직접 드래그해 이동하거나 휠로 확대할 수 있어요.</p>
+        </div>
+
+        <!-- 6종 필터 칩 -->
+        <div>
+          <h2 class="text-xs font-bold text-studio-ink mb-2">사진 필터</h2>
+          <div id="filterChipsGrid" class="grid grid-cols-3 gap-1.5">
+            <!-- JS 렌더링 -->
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ==================== TAB 3: 프레임 ==================== -->
+      <div id="panel-frame" class="hidden space-y-5">
+
+        <!-- 배경 타입 세그먼트 -->
+        <div>
+          <h2 class="text-xs font-bold text-studio-ink mb-2">배경 스타일</h2>
+          <div class="grid grid-cols-4 bg-gray-100 p-0.5 rounded-lg gap-0.5 mb-3">
+            <button type="button" data-bgtype="solid" class="bgtype-btn py-1.5 text-[11px] font-semibold rounded-md bg-white text-studio-ink shadow-2xs">단색</button>
+            <button type="button" data-bgtype="gradient" class="bgtype-btn py-1.5 text-[11px] font-medium rounded-md text-studio-muted">그라데이션</button>
+            <button type="button" data-bgtype="pattern" class="bgtype-btn py-1.5 text-[11px] font-medium rounded-md text-studio-muted">패턴</button>
+            <button type="button" data-bgtype="image" class="bgtype-btn py-1.5 text-[11px] font-medium rounded-md text-studio-muted">이미지</button>
+          </div>
+
+          <!-- 단색 옵션 -->
+          <div id="bgOptSolid" class="space-y-2.5">
+            <div class="flex flex-wrap items-center gap-2" id="solidSwatchList"></div>
+            <div class="flex items-center justify-between px-3 py-2 rounded-lg border border-studio-border bg-gray-50">
+              <span class="text-xs font-medium text-studio-muted">직접 선택</span>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <span id="solidColorHex" class="text-xs font-mono text-studio-ink">#FFF8F0</span>
+                <input id="inputBgColor" type="color" value="#FFF8F0" class="clean-color w-6 h-6 rounded-full border border-gray-300" />
+              </label>
+            </div>
+          </div>
+
+          <!-- 그라데이션 옵션 -->
+          <div id="bgOptGradient" class="hidden space-y-3">
+            <div class="grid grid-cols-2 gap-2">
+              <label class="flex items-center justify-between px-2.5 py-2 rounded-lg border border-studio-border bg-gray-50 cursor-pointer">
+                <span class="text-[11px] font-medium text-studio-muted">시작</span>
+                <div class="flex items-center gap-1.5">
+                  <span id="gradStartHex" class="text-[10px] font-mono text-studio-ink">#FFE4E6</span>
+                  <input id="inputGradStart" type="color" value="#FFE4E6" class="clean-color w-5 h-5 rounded-full border border-gray-300" />
+                </div>
+              </label>
+              <label class="flex items-center justify-between px-2.5 py-2 rounded-lg border border-studio-border bg-gray-50 cursor-pointer">
+                <span class="text-[11px] font-medium text-studio-muted">끝</span>
+                <div class="flex items-center gap-1.5">
+                  <span id="gradEndHex" class="text-[10px] font-mono text-studio-ink">#FFF1F2</span>
+                  <input id="inputGradEnd" type="color" value="#FFF1F2" class="clean-color w-5 h-5 rounded-full border border-gray-300" />
+                </div>
+              </label>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" data-graddir="vertical" class="graddir-btn py-1.5 text-[11px] font-semibold rounded-lg border border-studio-accent bg-indigo-50 text-studio-accent">세로</button>
+              <button type="button" data-graddir="horizontal" class="graddir-btn py-1.5 text-[11px] font-medium rounded-lg border border-studio-border text-studio-ink">가로</button>
+              <button type="button" data-graddir="diagonal" class="graddir-btn py-1.5 text-[11px] font-medium rounded-lg border border-studio-border text-studio-ink">대각선</button>
+            </div>
+          </div>
+
+          <!-- 패턴 옵션 -->
+          <div id="bgOptPattern" class="hidden space-y-3">
+            <div class="grid grid-cols-2 gap-2">
+              <label class="flex items-center justify-between px-2.5 py-2 rounded-lg border border-studio-border bg-gray-50 cursor-pointer">
+                <span class="text-[11px] font-medium text-studio-muted">바탕색</span>
+                <input id="inputPatBase" type="color" value="#FFF8F0" class="clean-color w-5 h-5 rounded-full border border-gray-300" />
+              </label>
+              <label class="flex items-center justify-between px-2.5 py-2 rounded-lg border border-studio-border bg-gray-50 cursor-pointer">
+                <span class="text-[11px] font-medium text-studio-muted">패턴색</span>
+                <input id="inputPatColor" type="color" value="#E5C158" class="clean-color w-5 h-5 rounded-full border border-gray-300" />
+              </label>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5" id="patternStyleGrid">
+              <button type="button" data-pat="dot" class="pat-btn py-1.5 text-[11px] font-medium rounded-lg border border-studio-border">도트</button>
+              <button type="button" data-pat="check" class="pat-btn py-1.5 text-[11px] font-medium rounded-lg border border-studio-border">체크</button>
+              <button type="button" data-pat="stripe" class="pat-btn py-1.5 text-[11px] font-medium rounded-lg border border-studio-border">스트라이프</button>
+              <button type="button" data-pat="grid" class="pat-btn py-1.5 text-[11px] font-medium rounded-lg border border-studio-border">그리드</button>
+              <button type="button" data-pat="confetti" class="pat-btn py-1.5 text-[11px] font-medium rounded-lg border border-studio-border">컨페티</button>
+            </div>
+          </div>
+
+          <!-- 이미지 배경 옵션 -->
+          <div id="bgOptImage" class="hidden space-y-3">
+            <div class="p-3 rounded-xl bg-gray-50 border border-studio-border flex items-center justify-between gap-2">
+              <span id="bgImgStatus" class="text-xs text-studio-muted truncate">등록된 배경 이미지 없음</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button id="btnUploadBgImg" type="button" class="px-2.5 py-1 text-[11px] font-semibold bg-white border border-studio-border rounded-md hover:bg-gray-100">선택</button>
+                <button id="btnRemoveBgImg" type="button" class="hidden px-2 py-1 text-[11px] font-medium text-red-600 hover:bg-red-50 rounded-md">제거</button>
+              </div>
+            </div>
+            <div>
+              <div class="flex items-center justify-between text-[11px] mb-1">
+                <span class="text-studio-muted font-medium">오버레이 투명도 (가독성)</span>
+                <span id="bgOverlayVal" class="font-mono text-studio-ink">0%</span>
+              </div>
+              <input id="sliderBgOverlay" type="range" min="0" max="0.7" step="0.05" value="0" class="studio-slider" />
+            </div>
+          </div>
+        </div>
+
+        <hr class="border-gray-100" />
+
+        <!-- 데코 라인 오버레이 -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-xs font-bold text-studio-ink">데코 라인</h2>
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <span class="text-[11px] text-studio-muted">강조색</span>
+              <input id="inputDecoColor" type="color" value="#D4AF37" class="clean-color w-5 h-5 rounded-full border border-gray-300" />
+            </label>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5" id="decoStyleGrid">
+            <button type="button" data-deco="none" class="deco-btn py-1.5 text-[11px] font-medium rounded-lg border border-studio-border">없음</button>
+            <button type="button" data-deco="thin" class="deco-btn py-1.5 text-[11px] font-medium rounded-lg border border-studio-border">얇은 테두리</button>
+            <button type="button" data-deco="double" class="deco-btn py-1.5 text-[11px] font-medium rounded-lg border border-studio-border">이중 테두리</button>
+            <button type="button" data-deco="film" class="deco-btn py-1.5 text-[11px] font-medium rounded-lg border border-studio-border">필름 구멍</button>
+            <button type="button" data-deco="sparkles" class="deco-btn py-1.5 text-[11px] font-medium rounded-lg border border-studio-border">스파클</button>
+            <button type="button" data-deco="corners" class="deco-btn py-1.5 text-[11px] font-medium rounded-lg border border-studio-border">코너 포인트</button>
+          </div>
+        </div>
+
+        <hr class="border-gray-100" />
+
+        <!-- 여백 및 형태 슬라이더 -->
+        <div class="space-y-3.5">
+          <h2 class="text-xs font-bold text-studio-ink">여백 및 모서리</h2>
+
+          <div>
+            <div class="flex items-center justify-between text-[11px] mb-1">
+              <span class="text-studio-muted font-medium">바깥 여백</span>
+              <span id="valOuterPad" class="font-mono text-studio-ink">44 px</span>
+            </div>
+            <input id="sliderOuterPad" type="range" min="16" max="80" step="2" value="44" class="studio-slider" />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between text-[11px] mb-1">
+              <span class="text-studio-muted font-medium">사진 간격</span>
+              <span id="valPhotoGap" class="font-mono text-studio-ink">22 px</span>
+            </div>
+            <input id="sliderPhotoGap" type="range" min="0" max="50" step="2" value="22" class="studio-slider" />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between text-[11px] mb-1">
+              <span class="text-studio-muted font-medium">모서리 둥글기</span>
+              <span id="valRadius" class="font-mono text-studio-ink">8 px</span>
+            </div>
+            <input id="sliderRadius" type="range" min="0" max="48" step="2" value="8" class="studio-slider" />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between text-[11px] mb-1">
+              <span class="text-studio-muted font-medium">사진 테두리</span>
+              <div class="flex items-center gap-2">
+                <span id="valPhotoBorder" class="font-mono text-studio-ink">0 px</span>
+                <input id="inputPhotoBorderColor" type="color" value="#FFFFFF" title="사진 테두리 색상" class="clean-color w-4 h-4 rounded-full border border-gray-300" />
+              </div>
+            </div>
+            <input id="sliderPhotoBorder" type="range" min="0" max="16" step="1" value="0" class="studio-slider" />
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ==================== TAB 4: 텍스트·스티커 ==================== -->
+      <div id="panel-text" class="hidden space-y-5">
+
+        <!-- 텍스트 위치 -->
+        <div>
+          <h2 class="text-xs font-bold text-studio-ink mb-2">텍스트 위치</h2>
+          <div class="grid grid-cols-3 bg-gray-100 p-0.5 rounded-lg gap-0.5">
+            <button type="button" data-tpos="bottom" class="tpos-btn py-1.5 text-[11px] font-medium rounded-md text-studio-muted">하단</button>
+            <button type="button" data-tpos="top" class="tpos-btn py-1.5 text-[11px] font-medium rounded-md text-studio-muted">상단</button>
+            <button type="button" data-tpos="split" class="tpos-btn py-1.5 text-[11px] font-semibold rounded-md bg-white text-studio-ink shadow-2xs">상·하단 분리</button>
+          </div>
+        </div>
+
+        <!-- 문구 입력 -->
+        <div class="space-y-2.5">
+          <div>
+            <label for="inputTitleText" class="block text-[11px] font-medium text-studio-muted mb-1">메인 문구</label>
+            <input id="inputTitleText" type="text" value="Birthday Party" maxlength="40" placeholder="예: Birthday Party" class="w-full px-3 py-2 text-xs sm:text-[13px] rounded-lg border border-studio-border focus:outline-none focus:border-studio-accent" />
+          </div>
+          <div>
+            <label for="inputSubText" class="block text-[11px] font-medium text-studio-muted mb-1">서브 문구 <span class="font-normal">({날짜}는 그날 날짜로 바뀝니다)</span></label>
+            <input id="inputSubText" type="text" value="HAPPY BIRTHDAY · {날짜}" maxlength="50" placeholder="예: HAPPY BIRTHDAY · {날짜}" class="w-full px-3 py-2 text-xs sm:text-[13px] rounded-lg border border-studio-border focus:outline-none focus:border-studio-accent" />
+          </div>
+        </div>
+
+        <!-- 폰트 & 색상 -->
+        <div class="space-y-3">
+          <div>
+            <label for="selectFont" class="block text-[11px] font-medium text-studio-muted mb-1">폰트</label>
+            <select id="selectFont" class="w-full px-3 py-2 text-xs sm:text-[13px] rounded-lg border border-studio-border bg-white focus:outline-none focus:border-studio-accent">
+              <option value="Playfair Display">Playfair Display (세리프)</option>
+              <option value="Great Vibes">Great Vibes (우아한 필기체)</option>
+              <option value="Dancing Script">Dancing Script (캐주얼 필기체)</option>
+              <option value="Montserrat">Montserrat (모던 산세리프)</option>
+              <option value="JetBrains Mono">JetBrains Mono (모노스페이스)</option>
+              <option value="Noto Sans KR">Noto Sans KR (기본 고딕)</option>
+              <option value="Gowun Batang">Gowun Batang (고운바탕)</option>
+              <option value="Gowun Dodum">Gowun Dodum (고운돋움)</option>
+              <option value="Bagel Fat One">Bagel Fat One (귀여운 둥근체)</option>
+            </select>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <button type="button" data-tcolor="#FFFFFF" title="화이트" class="tcolor-chip w-6 h-6 rounded-full bg-white border border-gray-300 hover:scale-110 transition-transform"></button>
+              <button type="button" data-tcolor="#1F2937" title="차콜" class="tcolor-chip w-6 h-6 rounded-full bg-[#1F2937] border border-gray-300 hover:scale-110 transition-transform"></button>
+              <button type="button" data-tcolor="#D4AF37" title="골드" class="tcolor-chip w-6 h-6 rounded-full bg-[#D4AF37] border border-gray-300 hover:scale-110 transition-transform"></button>
+              <button type="button" data-tcolor="#1E3A8A" title="네이비" class="tcolor-chip w-6 h-6 rounded-full bg-[#1E3A8A] border border-gray-300 hover:scale-110 transition-transform"></button>
+              <label class="w-6 h-6 rounded-full overflow-hidden border border-gray-300 cursor-pointer hover:scale-110 transition-transform" style="background:conic-gradient(#ef4444,#f59e0b,#10b981,#3b82f6,#8b5cf6,#ef4444);" title="직접 색상 선택">
+                <input id="inputTextColor" type="color" value="#5C3D2E" class="opacity-0 w-full h-full cursor-pointer" />
+              </label>
+            </div>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+              <input id="toggleTextShadow" type="checkbox" class="sr-only peer" />
+              <div class="w-7 h-4 bg-gray-300 peer-checked:bg-studio-accent rounded-full relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-3 after:h-3 after:bg-white after:rounded-full after:transition-transform peer-checked:after:translate-x-3"></div>
+              <span class="text-[11px] font-medium text-studio-muted">그림자</span>
+            </label>
+          </div>
+
+          <!-- 크기 / 자간 슬라이더 -->
+          <div class="space-y-2.5 pt-1">
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-studio-muted font-medium">메인 크기</span>
+                <span id="valTitleSize" class="font-mono text-studio-ink">54 px</span>
+              </div>
+              <input id="sliderTitleSize" type="range" min="24" max="110" step="2" value="54" class="studio-slider" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-studio-muted font-medium">서브 크기</span>
+                <span id="valSubSize" class="font-mono text-studio-ink">21 px</span>
+              </div>
+              <input id="sliderSubSize" type="range" min="12" max="50" step="1" value="21" class="studio-slider" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-studio-muted font-medium">자간</span>
+                <span id="valLetterSpacing" class="font-mono text-studio-ink">1 px</span>
+              </div>
+              <input id="sliderLetterSpacing" type="range" min="-2" max="14" step="0.5" value="1" class="studio-slider" />
+            </div>
+          </div>
+        </div>
+
+        <hr class="border-gray-100" />
+
+        <!-- 커스텀 PNG 로고 -->
+        <div>
+          <h2 class="text-xs font-bold text-studio-ink mb-2">커스텀 로고 (PNG)</h2>
+          <div class="p-3 rounded-xl bg-gray-50 border border-studio-border space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span id="logoStatus" class="text-xs text-studio-muted truncate">등록된 로고 없음</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button id="btnUploadLogo" type="button" class="px-2.5 py-1 text-[11px] font-semibold bg-white border border-studio-border rounded-md hover:bg-gray-100">업로드</button>
+                <button id="btnRemoveLogo" type="button" class="hidden px-2 py-1 text-[11px] font-medium text-red-600 hover:bg-red-50 rounded-md">제거</button>
+              </div>
+            </div>
+            <div id="logoSizeRow" class="hidden">
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-studio-muted">로고 크기</span>
+                <span id="valLogoSize" class="font-mono text-studio-ink">72 px</span>
+              </div>
+              <input id="sliderLogoSize" type="range" min="30" max="180" step="2" value="72" class="studio-slider" />
+            </div>
+          </div>
+        </div>
+
+        <hr class="border-gray-100" />
+
+        <!-- 스티커 섹션 -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-xs font-bold text-studio-ink">스티커</h2>
+            <button id="btnUploadSticker" type="button" class="px-2 py-1 text-[11px] font-semibold text-studio-accent hover:bg-indigo-50 rounded-md transition-colors">
+              + PNG 스티커
+            </button>
+          </div>
+          <div id="emojiStickerGrid" class="grid grid-cols-7 gap-1.5">
+            <!-- JS 렌더링 -->
+          </div>
+
+          <!-- 선택된 스티커 컨트롤 바 -->
+          <div id="selectedStickerBar" class="hidden mt-3 p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-indigo-900">선택된 스티커</span>
+              <div class="flex items-center gap-1">
+                <button id="btnStickerDup" type="button" class="px-2 py-1 text-[10px] font-semibold bg-white border border-indigo-200 rounded-md text-indigo-800 hover:bg-indigo-50">복제</button>
+                <button id="btnStickerDel" type="button" class="px-2 py-1 text-[10px] font-semibold bg-white border border-red-200 rounded-md text-red-600 hover:bg-red-50">삭제</button>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-[10px] mb-1">
+                <span class="text-indigo-800 font-medium">크기</span>
+                <span id="valStickerSize" class="font-mono text-indigo-900">64 px</span>
+              </div>
+              <input id="sliderStickerSize" type="range" min="24" max="220" step="2" value="64" class="studio-slider" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[10px] mb-1">
+                <span class="text-indigo-800 font-medium">회전</span>
+                <span id="valStickerRot" class="font-mono text-indigo-900">0°</span>
+              </div>
+              <input id="sliderStickerRot" type="range" min="-180" max="180" step="1" value="0" class="studio-slider" />
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ==================== TAB 5: 기기 ==================== -->
+      <div id="panel-device" class="hidden space-y-5">
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold text-studio-ink">이 기기의 인쇄 설정</h2>
+            <div class="flex gap-1">
+              <button id="btnAddProfile" type="button" class="px-2 py-1 text-[11px] font-semibold text-studio-accent hover:bg-indigo-50 rounded-md">+ 기기</button>
+              <button id="btnDelProfile" type="button" class="px-2 py-1 text-[11px] font-medium text-red-600 hover:bg-red-50 rounded-md disabled:opacity-30">삭제</button>
+            </div>
+          </div>
+          <select id="selectProfile" aria-label="기기 선택" class="w-full px-3 py-2 text-xs sm:text-[13px] rounded-lg border border-studio-border bg-white focus:outline-none focus:border-studio-accent"></select>
+          <input id="inputProfileName" type="text" maxlength="40" aria-label="기기 이름" class="w-full px-3 py-2 text-xs sm:text-[13px] rounded-lg border border-studio-border bg-white focus:outline-none focus:border-studio-accent" />
+        </div>
+        <div>
+          <h2 class="text-xs font-bold text-studio-ink mb-2">용지 크기 (mm)</h2>
+          <div id="paperPresetGrid" class="grid grid-cols-3 gap-1.5 mb-2"></div>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="text-[11px] text-studio-muted">가로<input id="inputPaperW" type="number" min="40" max="330" class="w-full px-3 py-2 text-xs sm:text-[13px] rounded-lg border border-studio-border bg-white focus:outline-none focus:border-studio-accent mt-1 text-studio-ink" /></label>
+            <label class="text-[11px] text-studio-muted">세로<input id="inputPaperH" type="number" min="40" max="480" class="w-full px-3 py-2 text-xs sm:text-[13px] rounded-lg border border-studio-border bg-white focus:outline-none focus:border-studio-accent mt-1 text-studio-ink" /></label>
+          </div>
+        </div>
+        <div class="space-y-3.5">
+          <h2 class="text-xs font-bold text-studio-ink">여백과 위치</h2>
+          <div>
+            <div class="flex items-center justify-between text-[11px] mb-1"><span class="text-studio-muted font-medium">가장자리 여백</span><span id="val_margin" class="font-mono text-studio-ink"></span></div>
+            <input id="sliderMargin" type="range" min="0" max="12" step="0.5" class="studio-slider" aria-label="가장자리 여백" />
+          </div>
+          <div>
+            <div class="flex items-center justify-between text-[11px] mb-1"><span class="text-studio-muted font-medium">좌우 위치 (+ 오른쪽)</span><span id="val_offsetX" class="font-mono text-studio-ink"></span></div>
+            <input id="sliderOffX" type="range" min="-5" max="5" step="0.5" class="studio-slider" aria-label="좌우 위치 (+ 오른쪽)" />
+          </div>
+          <div>
+            <div class="flex items-center justify-between text-[11px] mb-1"><span class="text-studio-muted font-medium">상하 위치 (+ 아래쪽)</span><span id="val_offsetY" class="font-mono text-studio-ink"></span></div>
+            <input id="sliderOffY" type="range" min="-5" max="5" step="0.5" class="studio-slider" aria-label="상하 위치 (+ 아래쪽)" />
+          </div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-gray-50 border border-studio-border space-y-3">
+          <h2 class="text-xs font-bold text-studio-ink">시험 인쇄로 맞추기</h2>
+          <p class="text-[11px] text-studio-muted leading-relaxed">시험지를 인쇄한 뒤, 변마다 보이지 않는 선이 몇 개인지 적으세요.</p>
+          <button id="btnTestPage" type="button" class="w-full py-2 text-xs font-semibold bg-white border border-studio-border rounded-lg hover:bg-gray-100">시험지 인쇄</button>
+          <div class="grid grid-cols-4 gap-1.5"><label class="text-[10px] text-studio-muted text-center">왼쪽<input id="cutL" type="number" inputmode="numeric" min="0" max="8" value="0" class="mt-1 w-full px-1 py-1.5 text-xs text-center text-studio-ink rounded-md border border-studio-border" /></label><label class="text-[10px] text-studio-muted text-center">오른쪽<input id="cutR" type="number" inputmode="numeric" min="0" max="8" value="0" class="mt-1 w-full px-1 py-1.5 text-xs text-center text-studio-ink rounded-md border border-studio-border" /></label><label class="text-[10px] text-studio-muted text-center">위<input id="cutT" type="number" inputmode="numeric" min="0" max="8" value="0" class="mt-1 w-full px-1 py-1.5 text-xs text-center text-studio-ink rounded-md border border-studio-border" /></label><label class="text-[10px] text-studio-muted text-center">아래<input id="cutB" type="number" inputmode="numeric" min="0" max="8" value="0" class="mt-1 w-full px-1 py-1.5 text-xs text-center text-studio-ink rounded-md border border-studio-border" /></label></div>
+          <button id="btnAutoFit" type="button" class="w-full py-2 text-xs font-semibold text-white bg-studio-accent hover:bg-studio-accentHover rounded-lg">잘린 폭으로 자동 맞춤</button>
+          <button id="btnPrintFrame" type="button" class="w-full py-2 text-xs font-semibold bg-white border border-studio-border rounded-lg hover:bg-gray-100">지금 프레임 인쇄</button>
+        </div>
+        <div>
+          <h2 class="text-xs font-bold text-studio-ink mb-2">인쇄 방식</h2>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" data-pm="dialog" class="pm-btn py-1.5 text-[11px] rounded-lg border">바로 인쇄 창</button>
+            <button type="button" data-pm="share" class="pm-btn py-1.5 text-[11px] rounded-lg border">공유 → 프린트</button>
+          </div>
+          <p class="text-[11px] text-studio-muted mt-2 leading-relaxed">흰 테두리가 남거나 두 장으로 나뉘면 "공유 → 프린트"로 바꿔 보세요.</p>
+        </div>
+        <hr class="border-gray-100" />
+        <div class="space-y-3">
+          <h2 class="text-xs font-bold text-studio-ink">손님 화면</h2>
+          <label class="block text-[11px] text-studio-muted">첫 화면 제목<input id="inputBoothTitle" type="text" maxlength="30" class="w-full px-3 py-2 text-xs sm:text-[13px] rounded-lg border border-studio-border bg-white focus:outline-none focus:border-studio-accent mt-1 text-studio-ink" /></label>
+          <div>
+            <p class="text-[11px] text-studio-muted mb-1">촬영 전 카운트다운</p>
+            <div class="grid grid-cols-4 gap-1.5"><button type="button" data-cd="3" class="cd-btn py-1.5 text-[11px] rounded-lg border">3초</button><button type="button" data-cd="5" class="cd-btn py-1.5 text-[11px] rounded-lg border">5초</button><button type="button" data-cd="7" class="cd-btn py-1.5 text-[11px] rounded-lg border">7초</button><button type="button" data-cd="10" class="cd-btn py-1.5 text-[11px] rounded-lg border">10초</button></div>
+          </div>
+          <label class="flex items-center justify-between cursor-pointer select-none">
+            <span class="text-xs">촬영 화면을 거울처럼 보이기</span>
+            <span class="relative"><input id="toggleMirrorPreview" type="checkbox" class="sr-only peer" /><span class="block w-7 h-4 bg-gray-300 peer-checked:bg-studio-accent rounded-full relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-3 after:h-3 after:bg-white after:rounded-full after:transition-transform peer-checked:after:translate-x-3"></span></span>
+          </label>
+          <label class="flex items-center justify-between cursor-pointer select-none">
+            <span class="text-xs">인쇄 사진도 좌우 뒤집기</span>
+            <span class="relative"><input id="toggleMirrorOutput" type="checkbox" class="sr-only peer" /><span class="block w-7 h-4 bg-gray-300 peer-checked:bg-studio-accent rounded-full relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-3 after:h-3 after:bg-white after:rounded-full after:transition-transform peer-checked:after:translate-x-3"></span></span>
+          </label>
+        </div>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- ==================== 우측 실시간 캔버스 영역 ==================== -->
+  <section id="canvasStage" class="flex-1 flex flex-col min-h-[42vh] lg:min-h-0 canvas-backdrop relative overflow-hidden">
+
+    <!-- 캔버스 중앙 컨테이너 -->
+    <div class="flex-1 flex items-center justify-center p-4 sm:p-6 overflow-hidden">
+      <div id="canvasWrapper" class="relative flex items-center justify-center">
+        <canvas id="mainCanvas" class="paper-shadow cursor-pointer"></canvas>
+      </div>
+    </div>
+
+    <!-- 하단 상태 바 -->
+    <div class="shrink-0 h-8 bg-white/90 backdrop-blur-xs border-t border-studio-border px-4 flex items-center justify-between text-[11px] text-studio-muted">
+      <span id="statusDim" class="font-mono font-medium text-studio-ink">100×148mm · 1181×1748px (300DPI)</span>
+      <span class="hidden sm:inline">사진 드래그: 이동 · 휠: 확대/축소 · 스티커 드래그 가능</span>
+    </div>
+  </section>
+
+</main>
+
+<!-- 숨겨진 파일 인풋 -->
+<input id="fileBulkPhotos" type="file" accept="image/*" multiple class="hidden" />
+<input id="fileSinglePhoto" type="file" accept="image/*" class="hidden" />
+<input id="fileBgImage" type="file" accept="image/*" class="hidden" />
+<input id="fileLogoImage" type="file" accept="image/*" class="hidden" />
+<input id="fileStickerImage" type="file" accept="image/*" class="hidden" />
+
+<input id="fileBackup" type="file" accept=".json,application/json" class="hidden" />
+
+<!-- 토스트 컨테이너 -->
+<div id="toastContainer" class="fixed bottom-10 left-1/2 -translate-x-1/2 z-50 pointer-events-none"></div>
+
+<script src="js/engine.js"></script>
+<script src="js/store.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>
